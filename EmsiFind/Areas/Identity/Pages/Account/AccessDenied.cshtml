@@ -1,0 +1,11 @@
+@page
+@model AccessDeniedModel
+@{
+    ViewData["Title"] = "Accès refusé";
+}
+
+<div class="text-center py-5">
+    <h1 class="h2 text-danger">Accès refusé</h1>
+    <p class="lead">Vous n'avez pas l'autorisation d'accéder à cette page.</p>
+    <a class="btn btn-primary" asp-area="" asp-controller="Home" asp-action="Index">Retour à l'accueil</a>
+</div>

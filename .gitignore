@@ -485,3 +485,8 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# EMSIFind: user-uploaded photos (keep the folder only)
+EmsiFind/wwwroot/uploads/*
+!EmsiFind/wwwroot/uploads/.gitkeep
+
