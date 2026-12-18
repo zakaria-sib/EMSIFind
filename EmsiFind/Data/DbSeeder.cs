@@ -88,17 +88,25 @@ public static class DbSeeder
             var result = await userManager.CreateAsync(admin, password);
             if (!result.Succeeded)
             {
-                logger.LogWarning("Admin account not created: {Errors}",
-                    string.Join(" ", result.Errors.Select(e => e.Description)));
+                // Typically: Seed:AdminPassword does not meet the password rules.
+                logger.LogError("Admin account {Email} NOT created: {Errors}", email, Describe(result));
                 return;
             }
+            logger.LogInformation("Admin account {Email} created.", email);
         }
 
         if (!await userManager.IsInRoleAsync(admin, AppRoles.Admin))
         {
-            await userManager.AddToRoleAsync(admin, AppRoles.Admin);
+            var result = await userManager.AddToRoleAsync(admin, AppRoles.Admin);
+            if (!result.Succeeded)
+            {
+                logger.LogError("Admin role NOT given to {Email}: {Errors}", email, Describe(result));
+            }
         }
     }
+
+    private static string Describe(IdentityResult result) =>
+        string.Join(" | ", result.Errors.Select(e => $"{e.Code}: {e.Description}"));
 
     // Categories and locations are seeded only into an empty table, so that a category the
     // admin later renames or deletes is not re-created at the next startup.

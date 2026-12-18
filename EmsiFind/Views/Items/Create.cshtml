@@ -1,0 +1,26 @@
+@model ItemFormVm
+@{
+    ViewData["Title"] = "Déclarer un objet";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h3 mb-3">Déclarer un objet perdu ou trouvé</h1>
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post" enctype="multipart/form-data" data-item-form novalidate>
+                    <partial name="_ItemForm" model="Model" />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Publier</button>
+                        <a asp-action="Mine" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/item-form.js" asp-append-version="true"></script>
+}

@@ -21,3 +21,15 @@ html {
 .navbar-dark .btn-link.nav-link:hover {
   color: var(--bs-navbar-hover-color);
 }
+
+/* Item photos */
+.item-photo-preview {
+  max-height: 220px;
+  object-fit: contain;
+}
+
+.item-thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+}

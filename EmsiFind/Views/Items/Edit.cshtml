@@ -1,0 +1,40 @@
+@model ItemFormVm
+@{
+    ViewData["Title"] = "Modifier l'objet";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h3 mb-3">Modifier l'objet</h1>
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data"
+                      data-item-form novalidate>
+                    <partial name="_ItemForm" model="Model" />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                        <a asp-action="Mine" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card border-danger mt-4">
+            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <strong>Clôturer l'annonce</strong>
+                    <div class="small text-muted">L'objet ne sera plus visible ; les réclamations en attente seront refusées.</div>
+                </div>
+                <form asp-action="Close" asp-route-id="@Model.Id" method="post"
+                      onsubmit="return confirm('Clôturer cette annonce ? Les réclamations en attente seront refusées.');">
+                    <button type="submit" class="btn btn-outline-danger">Clôturer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/item-form.js" asp-append-version="true"></script>
+}

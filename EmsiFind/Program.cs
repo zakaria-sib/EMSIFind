@@ -4,6 +4,7 @@ using System.Text.Unicode;
 using EmsiFind.Data;
 using EmsiFind.Infrastructure;
 using EmsiFind.Models;
+using EmsiFind.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
@@ -46,6 +47,11 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Identity/Account/AccessDenied";
 });
 
+// Application services (business rules live here, not in controllers).
+builder.Services.AddScoped<IImageStorageService, ImageStorageService>();
+builder.Services.AddScoped<ILookupService, LookupService>();
+builder.Services.AddScoped<IItemService, ItemService>();
+
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages(options =>
 {
@@ -56,6 +62,7 @@ builder.Services.AddRazorPages(options =>
     {
         var page = model.ViewEnginePath;
         string[] allowed = ["/Account/Register", "/Account/Login", "/Account/AccessDenied", "/Account/Logout"];
+        // (all four are our own French pages, see Areas/Identity/Pages/Account)
         if (!allowed.Contains(page, StringComparer.OrdinalIgnoreCase))
         {
             foreach (var selector in model.Selectors.ToList())
@@ -93,6 +100,15 @@ else
 }
 
 app.UseHttpsRedirection();
+
+// MapStaticAssets (below) only serves files that exist at build time. Photos uploaded at
+// runtime into wwwroot/uploads need the classic static file middleware.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+        context.Context.Response.Headers.XContentTypeOptions = "nosniff"
+});
+
 app.UseRequestLocalization();
 app.UseRouting();
 

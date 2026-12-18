@@ -1,0 +1,46 @@
+@model List<MyItemVm>
+@{
+    ViewData["Title"] = "Mes objets";
+}
+
+@* First version of "Mes objets" (needed to test Edit / Close). Phase 3 and 4 complete it. *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Mes objets</h1>
+    <a asp-action="Create" class="btn btn-primary">Déclarer un objet</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-light border text-center py-4">
+        Vous n'avez encore déclaré aucun objet.
+    </div>
+}
+else
+{
+    <div class="list-group shadow-sm">
+        @foreach (var item in Model)
+        {
+            <div class="list-group-item d-flex flex-wrap align-items-center gap-3 py-3">
+                <img src="@Url.Content(DisplayText.ImageUrl(item.ImagePath))" alt="" class="rounded item-thumb" />
+                <div class="flex-grow-1">
+                    <div class="fw-semibold">@item.Title</div>
+                    <div class="small text-muted">
+                        @item.CategoryName · @item.LocationName · @item.DateOccurred.ToString("dd/MM/yyyy")
+                    </div>
+                    <span class="badge @item.Type.BadgeClass()">@item.Type.Label()</span>
+                    <span class="badge @item.Status.BadgeClass()">@item.Status.Label()</span>
+                </div>
+                @if (item.CanEdit)
+                {
+                    <div class="d-flex gap-2">
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Modifier</a>
+                        <form asp-action="Close" asp-route-id="@item.Id" method="post"
+                              onsubmit="return confirm('Clôturer cette annonce ? Les réclamations en attente seront refusées.');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Clôturer</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}

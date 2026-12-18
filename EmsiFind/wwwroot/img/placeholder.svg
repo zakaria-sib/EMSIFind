@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300" role="img" aria-label="Pas de photo">
+  <rect width="400" height="300" fill="#e9ecef"/>
+  <g fill="none" stroke="#adb5bd" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="140" y="105" width="120" height="90" rx="10"/>
+    <circle cx="200" cy="150" r="24"/>
+    <path d="M165 105l12-18h46l12 18"/>
+  </g>
+  <text x="200" y="240" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" fill="#6c757d">Pas de photo</text>
+</svg>

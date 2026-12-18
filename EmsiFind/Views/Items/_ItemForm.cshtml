@@ -1,0 +1,108 @@
+@model ItemFormVm
+@* Fields shared by Create and Edit. The <form> tag itself is in the parent view. *@
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="mb-3">
+    <span class="form-label d-block">@Html.DisplayNameFor(m => m.Type)</span>
+    @if (Model.IsEdit)
+    {
+        @* The type cannot change after creation: shown read-only, posted as a hidden field
+           (the service compares it with the stored type anyway). *@
+        <input type="hidden" asp-for="Type" />
+        var type = Model.Type!.Value;
+        <span class="badge fs-6 @type.BadgeClass()">@type.Label()</span>
+        <div class="form-text">Le type ne peut pas être modifié après la publication.</div>
+    }
+    else
+    {
+        <div class="btn-group" role="group" aria-label="Type d'objet">
+            <input type="radio" class="btn-check" asp-for="Type" value="@ItemType.Lost" id="type-lost" autocomplete="off" />
+            <label class="btn btn-outline-danger" for="type-lost">J'ai perdu un objet</label>
+            <input type="radio" class="btn-check" asp-for="Type" value="@ItemType.Found" id="type-found" autocomplete="off" />
+            <label class="btn btn-outline-success" for="type-found">J'ai trouvé un objet</label>
+        </div>
+        <div><span asp-validation-for="Type" class="text-danger small"></span></div>
+    }
+</div>
+
+<div class="mb-3">
+    <label asp-for="Title" class="form-label"></label>
+    <input asp-for="Title" class="form-control" placeholder="Ex. : Carte étudiante, clé USB noire..." />
+    <span asp-validation-for="Title" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="4"
+              placeholder="Couleur, marque, signes distinctifs, circonstances..."></textarea>
+    <span asp-validation-for="Description" class="text-danger small"></span>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <label asp-for="CategoryId" class="form-label"></label>
+        <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+            <option value="">-- Choisir --</option>
+        </select>
+        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="LocationId" class="form-label"></label>
+        <select asp-for="LocationId" asp-items="Model.Locations" class="form-select">
+            <option value="">-- Choisir --</option>
+        </select>
+        <span asp-validation-for="LocationId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="DateOccurred" class="form-label"></label>
+        <input asp-for="DateOccurred" type="date" class="form-control"
+               max="@AppDate.Today().ToString("yyyy-MM-dd")" />
+        <div class="form-text">Date de la perte ou de la découverte.</div>
+        <span asp-validation-for="DateOccurred" class="text-danger small"></span>
+    </div>
+</div>
+
+@* Only for Found items. Hidden (and disabled) by item-form.js when "Perdu" is selected;
+   always validated on the server. Not rendered at all when editing a Lost item. *@
+@if (!Model.IsEdit || Model.Type == ItemType.Found)
+{
+    <fieldset id="verification-fields" class="border rounded p-3 mb-3 bg-light">
+        <legend class="fs-6 fw-semibold mb-1">Vérification du propriétaire</legend>
+        <p class="small text-muted mb-3">
+            Posez une question dont seul le vrai propriétaire connaît la réponse
+            (ex. : « Quel autocollant est sur l'étui ? »). La réponse reste privée : vous seul la verrez.
+        </p>
+        <div class="mb-3">
+            <label asp-for="VerificationQuestion" class="form-label"></label>
+            <input asp-for="VerificationQuestion" class="form-control" />
+            <span asp-validation-for="VerificationQuestion" class="text-danger small"></span>
+        </div>
+        <div>
+            <label asp-for="VerificationAnswer" class="form-label"></label>
+            <input asp-for="VerificationAnswer" class="form-control" autocomplete="off" />
+            <span asp-validation-for="VerificationAnswer" class="text-danger small"></span>
+        </div>
+    </fieldset>
+}
+
+<div class="mb-4">
+    <label asp-for="Photo" class="form-label"></label>
+    <input asp-for="Photo" type="file" class="form-control"
+           accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+    <div class="form-text">
+        JPG, PNG ou WEBP, 5 Mo maximum.
+        @if (Model.ExistingImagePath is not null)
+        {
+            <text>Choisir une nouvelle photo remplace l'actuelle.</text>
+        }
+    </div>
+    <span id="photo-error" class="text-danger small"></span>
+    <span asp-validation-for="Photo" class="text-danger small"></span>
+    <div class="mt-2">
+        <img id="photo-preview" alt="Aperçu de la photo" class="img-thumbnail item-photo-preview"
+             src="@(Model.ExistingImagePath is null ? "" : Url.Content(DisplayText.ImageUrl(Model.ExistingImagePath)))"
+             data-original="@(Model.ExistingImagePath is null ? "" : Url.Content(DisplayText.ImageUrl(Model.ExistingImagePath)))"
+             hidden="@(Model.ExistingImagePath is null)" />
+    </div>
+</div>
