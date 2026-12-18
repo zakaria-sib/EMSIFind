@@ -1,14 +1,18 @@
 using System.Diagnostics;
 using EmsiFind.Models;
+using EmsiFind.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EmsiFind.Controllers;
 
-public class HomeController : Controller
+public class HomeController(IItemService itemService) : Controller
 {
-    public IActionResult Index()
+    private const int LatestItemsCount = 6;
+
+    // Public page (visitors too).
+    public async Task<IActionResult> Index()
     {
-        return View();
+        return View(await itemService.GetHomeAsync(LatestItemsCount));
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

@@ -27,4 +27,16 @@ public interface IItemService
 
     /// <summary>The user's own items, newest first.</summary>
     Task<List<MyItemVm>> GetMineAsync(string userId);
+
+    /// <summary>
+    /// "Parcourir": Open and ClaimPending items matching the filters, newest first,
+    /// one page of <see cref="ItemListVm.PageSize"/>. All filtering runs in the database.
+    /// </summary>
+    Task<ItemListVm> SearchAsync(ItemFilterVm filter);
+
+    /// <summary>Item details without verification data. NotFound if the id does not exist.</summary>
+    Task<ServiceResult<ItemDetailsVm>> GetDetailsAsync(int id, string userId, bool isAdmin);
+
+    /// <summary>Home page: the latest visible items and the counters.</summary>
+    Task<HomeVm> GetHomeAsync(int latestCount);
 }

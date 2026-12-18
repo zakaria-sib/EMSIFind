@@ -1,0 +1,96 @@
+@model ItemListVm
+@{
+    ViewData["Title"] = "Parcourir";
+    var f = Model.Filter;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Parcourir les objets</h1>
+    <a asp-action="Create" class="btn btn-primary">Déclarer un objet</a>
+</div>
+
+@* GET form: the filters are in the query string, so a search can be bookmarked or shared. *@
+<form method="get" asp-action="Index" class="card card-body shadow-sm mb-4">
+    <div class="row g-2">
+        <div class="col-12 col-lg-4">
+            <label for="q" class="form-label small mb-1">Mot-clé</label>
+            <input type="search" id="q" name="q" value="@f.Q" maxlength="@ItemFilterVm.MaxQueryLength"
+                   class="form-control" placeholder="Ex. : clés, AirPods, carte..." />
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <label for="type" class="form-label small mb-1">Type</label>
+            <select id="type" name="type" class="form-select">
+                <option value="">Tous</option>
+                <option value="@ItemType.Lost" selected="@(f.Type == ItemType.Lost)">Perdu</option>
+                <option value="@ItemType.Found" selected="@(f.Type == ItemType.Found)">Trouvé</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3">
+            <label for="categoryId" class="form-label small mb-1">Catégorie</label>
+            <select id="categoryId" name="categoryId" class="form-select">
+                <option value="">Toutes</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.Value" selected="@(c.Value == f.CategoryId?.ToString())">@c.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-4 col-lg-3">
+            <label for="locationId" class="form-label small mb-1">Lieu</label>
+            <select id="locationId" name="locationId" class="form-select">
+                <option value="">Tous</option>
+                @foreach (var l in Model.Locations)
+                {
+                    <option value="@l.Value" selected="@(l.Value == f.LocationId?.ToString())">@l.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <label for="from" class="form-label small mb-1">Du</label>
+            <input type="date" id="from" name="from" value="@f.From?.ToString("yyyy-MM-dd")"
+                   max="@ItemFilterVm.TodayIso" class="form-control" />
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <label for="to" class="form-label small mb-1">Au</label>
+            <input type="date" id="to" name="to" value="@f.To?.ToString("yyyy-MM-dd")"
+                   max="@ItemFilterVm.TodayIso" class="form-control" />
+        </div>
+        <div class="col-12 col-md-4 col-lg-8 d-flex align-items-end gap-2">
+            <button type="submit" class="btn btn-primary">Rechercher</button>
+            @if (f.HasFilters)
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary">Réinitialiser</a>
+            }
+        </div>
+    </div>
+</form>
+
+@if (Model.TotalCount == 0)
+{
+    <div class="alert alert-light border text-center py-5">
+        <p class="h5 mb-1">Aucun objet trouvé</p>
+        @if (f.HasFilters)
+        {
+            <p class="mb-0 text-muted">Essayez d'élargir votre recherche.</p>
+        }
+    </div>
+}
+else
+{
+    <p class="text-muted small">
+        @Model.TotalCount objet@(Model.TotalCount > 1 ? "s" : "")
+        @if (Model.TotalPages > 1)
+        {
+            <text>· page @Model.Page sur @Model.TotalPages</text>
+        }
+    </p>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-3">
+        @foreach (var item in Model.Items)
+        {
+            <div class="col">
+                <partial name="_ItemCard" model="item" />
+            </div>
+        }
+    </div>
+    <partial name="_Pager" model="Model.Pager" />
+}

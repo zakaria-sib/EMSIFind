@@ -28,6 +28,28 @@ html {
   object-fit: contain;
 }
 
+.item-card-img {
+  object-fit: cover;
+}
+
+.item-card {
+  transition: box-shadow 0.15s ease-in-out;
+}
+
+.item-card:hover {
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+
+.item-details-img {
+  max-height: 420px;
+  object-fit: contain;
+}
+
+/* Keep the line breaks typed in the description (the text itself is HTML-encoded). */
+.item-description {
+  white-space: pre-line;
+}
+
 .item-thumb {
   width: 72px;
   height: 72px;

@@ -1,0 +1,68 @@
+@model ItemDetailsVm
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<nav aria-label="Fil d'Ariane" class="mb-3">
+    <a asp-action="Index" class="text-decoration-none">&larr; Retour à la liste</a>
+</nav>
+
+@if (Model.Status == ItemStatus.Returned)
+{
+    <div class="alert alert-success">Cet objet a été restitué à son propriétaire.</div>
+}
+else if (Model.Status == ItemStatus.Closed)
+{
+    <div class="alert alert-secondary">Cette annonce est clôturée.</div>
+}
+
+<div class="card shadow-sm">
+    <div class="row g-0">
+        <div class="col-md-5 bg-light d-flex align-items-center justify-content-center">
+            <img src="@Url.Content(DisplayText.ImageUrl(Model.ImagePath))" alt="@Model.Title"
+                 class="img-fluid item-details-img" />
+        </div>
+        <div class="col-md-7">
+            <div class="card-body p-4">
+                <div class="mb-2">
+                    <span class="badge @Model.Type.BadgeClass()">@Model.Type.Label()</span>
+                    <span class="badge @Model.Status.BadgeClass()">@Model.Status.Label()</span>
+                </div>
+                <h1 class="h3">@Model.Title</h1>
+
+                @* Encoded by Razor; line breaks kept by CSS (no Html.Raw). *@
+                <p class="item-description">@Model.Description</p>
+
+                <dl class="row small mb-4">
+                    <dt class="col-sm-4">Catégorie</dt>
+                    <dd class="col-sm-8">@Model.CategoryName</dd>
+                    <dt class="col-sm-4">Lieu</dt>
+                    <dd class="col-sm-8">@Model.LocationName</dd>
+                    <dt class="col-sm-4">@(Model.Type == ItemType.Lost ? "Perdu le" : "Trouvé le")</dt>
+                    <dd class="col-sm-8">@AppDate.FormatDate(Model.DateOccurred)</dd>
+                    <dt class="col-sm-4">Publié par</dt>
+                    <dd class="col-sm-8">
+                        @Model.PosterFirstName@(Model.IsOwner ? " (vous)" : "")
+                        <span class="text-muted">le @AppDate.FormatDateTime(Model.CreatedAtUtc)</span>
+                    </dd>
+                </dl>
+
+                <div class="d-flex flex-wrap gap-2">
+                    @if (Model.CanClaim)
+                    {
+                        <a asp-controller="Claims" asp-action="Create" asp-route-itemId="@Model.Id"
+                           class="btn btn-success">@Model.ClaimButtonText</a>
+                    }
+                    @if (Model.CanManage)
+                    {
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Modifier</a>
+                        <form asp-action="Close" asp-route-id="@Model.Id" method="post"
+                              onsubmit="return confirm('Clôturer cette annonce ? Les réclamations en attente seront refusées.');">
+                            <button type="submit" class="btn btn-outline-danger">Clôturer</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -13,7 +13,7 @@
                     <partial name="_ItemForm" model="Model" />
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary">Enregistrer</button>
-                        <a asp-action="Mine" class="btn btn-outline-secondary">Annuler</a>
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Annuler</a>
                     </div>
                 </form>
             </div>

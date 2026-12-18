@@ -194,11 +194,165 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
                 CategoryName = i.Category.Name,
                 LocationName = i.Location.Name,
                 DateOccurred = i.DateOccurred,
-                ImagePath = i.ImagePath
+                ImagePath = i.ImagePath,
+                CreatedAtUtc = i.CreatedAt
             })
             .ToListAsync();
 
+    public async Task<ItemListVm> SearchAsync(ItemFilterVm filter)
+    {
+        filter.Normalize();
+
+        // Everything below builds ONE SQL query (IQueryable); nothing is filtered in memory.
+        var query = VisibleItems();
+
+        if (filter.Q is { } text)
+        {
+            // Accent- and case-insensitive: "cles" finds "Clés". EF parameterizes the value
+            // and escapes LIKE wildcards, so user input never becomes SQL.
+            query = query.Where(i =>
+                EF.Functions.Collate(i.Title, AccentInsensitiveCollation).Contains(text) ||
+                EF.Functions.Collate(i.Description, AccentInsensitiveCollation).Contains(text));
+        }
+        if (filter.Type is { } type)
+        {
+            query = query.Where(i => i.Type == type);
+        }
+        if (filter.CategoryId is { } categoryId)
+        {
+            query = query.Where(i => i.CategoryId == categoryId);
+        }
+        if (filter.LocationId is { } locationId)
+        {
+            query = query.Where(i => i.LocationId == locationId);
+        }
+        if (filter.From is { } from)
+        {
+            query = query.Where(i => i.DateOccurred >= from);
+        }
+        if (filter.To is { } to)
+        {
+            query = query.Where(i => i.DateOccurred <= to);
+        }
+
+        var total = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)ItemListVm.PageSize));
+        var page = Math.Min(filter.Page, totalPages);
+        filter.Page = page;
+
+        var items = await ToCards(query
+                .OrderByDescending(i => i.CreatedAt)
+                .ThenByDescending(i => i.Id)
+                .Skip((page - 1) * ItemListVm.PageSize)
+                .Take(ItemListVm.PageSize))
+            .ToListAsync();
+
+        return new ItemListVm
+        {
+            Filter = filter,
+            Items = items,
+            TotalCount = total,
+            Page = page,
+            TotalPages = totalPages
+        };
+    }
+
+    public async Task<ServiceResult<ItemDetailsVm>> GetDetailsAsync(int id, string userId, bool isAdmin)
+    {
+        var item = await db.Items.AsNoTracking()
+            .Where(i => i.Id == id)
+            .Select(i => new
+            {
+                i.Id,
+                i.Title,
+                i.Description,
+                i.Type,
+                i.Status,
+                CategoryName = i.Category.Name,
+                LocationName = i.Location.Name,
+                i.DateOccurred,
+                i.ImagePath,
+                i.CreatedAt,
+                i.UserId,
+                PosterFullName = i.User.FullName
+                // VerificationQuestion / VerificationAnswer are deliberately not read.
+            })
+            .FirstOrDefaultAsync();
+
+        if (item is null)
+        {
+            return ServiceResult<ItemDetailsVm>.NotFound();
+        }
+
+        var isOwner = item.UserId == userId;
+        var isActive = item.Status is ItemStatus.Open or ItemStatus.ClaimPending;
+
+        return ServiceResult<ItemDetailsVm>.Ok(new ItemDetailsVm
+        {
+            Id = item.Id,
+            Title = item.Title,
+            Description = item.Description,
+            Type = item.Type,
+            Status = item.Status,
+            CategoryName = item.CategoryName,
+            LocationName = item.LocationName,
+            DateOccurred = item.DateOccurred,
+            ImagePath = item.ImagePath,
+            CreatedAtUtc = item.CreatedAt,
+            PosterFirstName = FirstName(item.PosterFullName),
+            IsOwner = isOwner,
+            CanManage = isActive && (isOwner || isAdmin),
+            CanClaim = isActive && !isOwner
+        });
+    }
+
+    public async Task<HomeVm> GetHomeAsync(int latestCount)
+    {
+        var latest = await ToCards(VisibleItems()
+                .OrderByDescending(i => i.CreatedAt)
+                .ThenByDescending(i => i.Id)
+                .Take(latestCount))
+            .ToListAsync();
+
+        return new HomeVm
+        {
+            LatestItems = latest,
+            OpenCount = await VisibleItems().CountAsync(),
+            ReturnedCount = await db.Items.CountAsync(i => i.Status == ItemStatus.Returned)
+        };
+    }
+
     // ----- helpers -----
+
+    /// <summary>SQL Server collation used for the text search (case- and accent-insensitive).</summary>
+    private const string AccentInsensitiveCollation = "Latin1_General_CI_AI";
+
+    /// <summary>Items shown to everyone: Open and ClaimPending (read-only query).</summary>
+    private IQueryable<Item> VisibleItems() =>
+        db.Items.AsNoTracking()
+            .Where(i => i.Status == ItemStatus.Open || i.Status == ItemStatus.ClaimPending);
+
+    /// <summary>Projection to cards, done in SQL (only the needed columns are read).</summary>
+    private static IQueryable<ItemCardVm> ToCards(IQueryable<Item> query) =>
+        query.Select(i => new ItemCardVm
+        {
+            Id = i.Id,
+            Title = i.Title,
+            Type = i.Type,
+            Status = i.Status,
+            CategoryName = i.Category.Name,
+            LocationName = i.Location.Name,
+            DateOccurred = i.DateOccurred,
+            ImagePath = i.ImagePath,
+            CreatedAtUtc = i.CreatedAt
+        });
+
+    /// <summary>"Yassine El Amrani" -> "Yassine".</summary>
+    private static string FirstName(string fullName)
+    {
+        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length > 0 ? parts[0] : fullName;
+    }
 
     private const string FinishedMessage = "Un objet restitué ou clôturé ne peut plus être modifié.";
 

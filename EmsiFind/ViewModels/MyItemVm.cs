@@ -14,5 +14,8 @@ public class MyItemVm
     public DateOnly DateOccurred { get; set; }
     public string? ImagePath { get; set; }
 
+    /// <summary>UTC, as stored. Display with AppDate.FormatDateTime (Moroccan time).</summary>
+    public DateTime CreatedAtUtc { get; set; }
+
     public bool CanEdit => Status is ItemStatus.Open or ItemStatus.ClaimPending;
 }

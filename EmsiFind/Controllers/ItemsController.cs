@@ -22,7 +22,23 @@ public class ItemsController(
     private string UserId => userManager.GetUserId(User)!;
     private bool IsAdmin => User.IsInRole(AppRoles.Admin);
 
-    // GET /Items/Mine  (first version: Phase 3 and 4 complete it)
+    // GET /Items?q=&type=&categoryId=&locationId=&from=&to=&page=   ("Parcourir")
+    public async Task<IActionResult> Index([FromQuery] ItemFilterVm filter)
+    {
+        var model = await itemService.SearchAsync(filter);
+        model.Categories = await CategoryOptionsAsync();
+        model.Locations = await LocationOptionsAsync();
+        return View(model);
+    }
+
+    // GET /Items/Details/5
+    public async Task<IActionResult> Details(int id)
+    {
+        var result = await itemService.GetDetailsAsync(id, UserId, IsAdmin);
+        return result.Succeeded ? View(result.Value) : Failure(result);
+    }
+
+    // GET /Items/Mine
     public async Task<IActionResult> Mine()
     {
         return View(await itemService.GetMineAsync(UserId));
@@ -49,7 +65,7 @@ public class ItemsController(
             if (result.Succeeded)
             {
                 TempData["Success"] = "Votre objet a bien été publié.";
-                return RedirectToAction(nameof(Mine));
+                return RedirectToAction(nameof(Details), new { id = result.Value });
             }
             ModelState.AddModelError(string.Empty, result.Message!);
         }
@@ -87,7 +103,7 @@ public class ItemsController(
             if (result.Succeeded)
             {
                 TempData["Success"] = "Les modifications ont été enregistrées.";
-                return RedirectToAction(nameof(Mine));
+                return RedirectToAction(nameof(Details), new { id });
             }
             if (result.Error != ServiceError.Rule)
             {
@@ -112,7 +128,7 @@ public class ItemsController(
     // POST /Items/Close/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Close(int id)
+    public async Task<IActionResult> Close(int id, string? returnUrl = null)
     {
         var result = await itemService.CloseAsync(id, UserId, IsAdmin);
         if (!result.Succeeded)
@@ -121,7 +137,10 @@ public class ItemsController(
         }
 
         TempData["Success"] = "L'objet a été clôturé.";
-        return RedirectToAction(nameof(Mine));
+        // Back to the page the button was on (Mes objets or Détails); only local URLs.
+        return Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl)
+            : RedirectToAction(nameof(Details), new { id });
     }
 
     /// <summary>Maps a failed service result: 404, 403 (Forbid), or a French message.</summary>
@@ -141,9 +160,17 @@ public class ItemsController(
 
     private async Task FillListsAsync(ItemFormVm form)
     {
-        form.Categories = (await lookupService.GetCategoriesAsync())
-            .Select(c => new SelectListItem(c.Name, c.Id.ToString()));
-        form.Locations = (await lookupService.GetLocationsAsync())
-            .Select(l => new SelectListItem(l.Name, l.Id.ToString()));
+        form.Categories = await CategoryOptionsAsync();
+        form.Locations = await LocationOptionsAsync();
     }
+
+    private async Task<List<SelectListItem>> CategoryOptionsAsync() =>
+        (await lookupService.GetCategoriesAsync())
+            .Select(c => new SelectListItem(c.Name, c.Id.ToString()))
+            .ToList();
+
+    private async Task<List<SelectListItem>> LocationOptionsAsync() =>
+        (await lookupService.GetLocationsAsync())
+            .Select(l => new SelectListItem(l.Name, l.Id.ToString()))
+            .ToList();
 }
