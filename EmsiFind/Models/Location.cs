@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EmsiFind.Models;
 
-public class Location
+public class Location : INamedEntity
 {
     public int Id { get; set; }
 

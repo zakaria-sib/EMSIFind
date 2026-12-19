@@ -50,6 +50,12 @@ html {
   white-space: pre-line;
 }
 
+.admin-thumb {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+}
+
 .item-thumb {
   width: 72px;
   height: 72px;

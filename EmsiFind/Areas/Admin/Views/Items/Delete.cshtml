@@ -1,0 +1,46 @@
+@model AdminItemRowVm
+@{
+    ViewData["Title"] = "Supprimer un objet - Administration";
+}
+
+<partial name="_AdminNav" />
+
+<div class="row">
+    <div class="col-lg-8">
+        <h2 class="h4 mb-3">Supprimer un objet</h2>
+        <div class="card border-danger shadow-sm">
+            <div class="card-body">
+                <div class="d-flex gap-3 align-items-center mb-3">
+                    <img src="@Url.Content(DisplayText.ImageUrl(Model.ImagePath))" alt="" class="rounded item-thumb" />
+                    <div>
+                        <div class="fw-semibold">@Model.Title</div>
+                        <div class="small text-muted">
+                            @Model.CategoryName · @Model.LocationName · publié le @AppDate.FormatDateTime(Model.CreatedAtUtc)
+                            par @Model.PosterFullName
+                        </div>
+                        <span class="badge @Model.Type.BadgeClass()">@Model.Type.Label()</span>
+                        <span class="badge @Model.Status.BadgeClass()">@Model.Status.Label()</span>
+                    </div>
+                </div>
+
+                <p class="mb-1">Voulez-vous vraiment supprimer cet objet ? Cette action est définitive.</p>
+                <ul class="small text-muted">
+                    @if (Model.ClaimCount > 0)
+                    {
+                        <li>@Model.ClaimCount réclamation@(Model.ClaimCount > 1 ? "s" : "") liée@(Model.ClaimCount > 1 ? "s" : "") sera@(Model.ClaimCount > 1 ? "nt" : "") aussi supprimée@(Model.ClaimCount > 1 ? "s" : "").</li>
+                    }
+                    @if (Model.ImagePath is not null)
+                    {
+                        <li>La photo sera supprimée du serveur.</li>
+                    }
+                </ul>
+
+                <form method="post" asp-area="Admin" asp-controller="Items" asp-action="Delete" asp-route-id="@Model.Id"
+                      class="d-flex gap-2" data-once>
+                    <button type="submit" class="btn btn-danger">Supprimer définitivement</button>
+                    <a asp-area="Admin" asp-controller="Items" asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

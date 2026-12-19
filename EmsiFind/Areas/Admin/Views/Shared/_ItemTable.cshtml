@@ -1,0 +1,44 @@
+@model List<AdminItemRowVm>
+@* Admin table of items (item list and dashboard). *@
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle bg-white shadow-sm small">
+        <thead class="table-light">
+            <tr>
+                <th></th>
+                <th>Objet</th>
+                <th>Type</th>
+                <th>Statut</th>
+                <th>Déclaré par</th>
+                <th>Publié le</th>
+                <th class="text-end">Réclam.</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td><img src="@Url.Content(DisplayText.ImageUrl(item.ImagePath))" alt="" class="rounded admin-thumb" /></td>
+                    <td>
+                        <a asp-area="" asp-controller="Items" asp-action="Details" asp-route-id="@item.Id"
+                           class="fw-semibold text-decoration-none">@item.Title</a>
+                        <div class="text-muted">@item.CategoryName · @item.LocationName</div>
+                    </td>
+                    <td><span class="badge @item.Type.BadgeClass()">@item.Type.Label()</span></td>
+                    <td><span class="badge @item.Status.BadgeClass()">@item.Status.Label()</span></td>
+                    <td>
+                        @item.PosterFullName
+                        <div class="text-muted">@item.PosterEmail</div>
+                    </td>
+                    <td class="text-nowrap">@AppDate.FormatDateTime(item.CreatedAtUtc)</td>
+                    <td class="text-end">@item.ClaimCount</td>
+                    <td class="text-end">
+                        <a asp-area="Admin" asp-controller="Items" asp-action="Delete" asp-route-id="@item.Id"
+                           class="btn btn-sm btn-outline-danger">Supprimer</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

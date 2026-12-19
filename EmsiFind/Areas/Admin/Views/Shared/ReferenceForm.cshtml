@@ -1,0 +1,34 @@
+@model ReferenceFormVm
+@{
+    var heading = Model.IsEdit ? $"Modifier : {Model.Text.Singular.ToLowerInvariant()}" : Model.Text.NewOne;
+    ViewData["Title"] = heading + " - Administration";
+}
+
+<partial name="_AdminNav" />
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <h2 class="h4 mb-3">@heading</h2>
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form method="post" asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-route-id="@(Model.IsEdit ? Model.Id : (int?)null)"
+                      novalidate data-once>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" autofocus />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

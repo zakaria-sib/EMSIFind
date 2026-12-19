@@ -1,0 +1,62 @@
+@model AdminItemListVm
+@{
+    ViewData["Title"] = "Objets - Administration";
+    var f = Model.Filter;
+}
+
+<partial name="_AdminNav" />
+
+<form method="get" asp-area="Admin" asp-controller="Items" asp-action="Index" class="card card-body shadow-sm mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+            <label for="q" class="form-label small mb-1">Titre</label>
+            <input type="search" id="q" name="q" value="@f.Q" maxlength="100" class="form-control" />
+        </div>
+        <div class="col-6 col-md-3">
+            <label for="status" class="form-label small mb-1">Statut</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Tous</option>
+                @foreach (var s in Enum.GetValues<ItemStatus>())
+                {
+                    <option value="@s" selected="@(f.Status == s)">@s.Label()</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="type" class="form-label small mb-1">Type</label>
+            <select id="type" name="type" class="form-select">
+                <option value="">Tous</option>
+                @foreach (var t in Enum.GetValues<ItemType>())
+                {
+                    <option value="@t" selected="@(f.Type == t)">@t.Label()</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Filtrer</button>
+            @if (f.HasFilters)
+            {
+                <a asp-area="Admin" asp-controller="Items" asp-action="Index" class="btn btn-outline-secondary">Réinitialiser</a>
+            }
+        </div>
+    </div>
+</form>
+
+@if (Model.TotalCount == 0)
+{
+    <div class="alert alert-light border text-center py-5">
+        <p class="h5 mb-0">Aucun objet trouvé</p>
+    </div>
+}
+else
+{
+    <p class="text-muted small">
+        @Model.TotalCount objet@(Model.TotalCount > 1 ? "s" : "")
+        @if (Model.TotalPages > 1)
+        {
+            <text>· page @Model.Page sur @Model.TotalPages</text>
+        }
+    </p>
+    <partial name="_ItemTable" model="Model.Items" />
+    <partial name="_Pager" model="Model.Pager" />
+}

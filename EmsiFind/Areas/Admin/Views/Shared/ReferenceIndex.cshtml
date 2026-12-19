@@ -1,0 +1,43 @@
+@model ReferenceListVm
+@{
+    ViewData["Title"] = Model.Text.Plural + " - Administration";
+}
+
+<partial name="_AdminNav" />
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">@Model.Text.Plural</h2>
+    <a asp-action="Create" class="btn btn-primary">@Model.Text.NewOne</a>
+</div>
+
+@if (Model.Rows.Count == 0)
+{
+    <div class="alert alert-light border text-center py-4">Aucun élément pour le moment.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white shadow-sm">
+            <thead class="table-light">
+                <tr>
+                    <th>Nom</th>
+                    <th class="text-end">Objets</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.Name</td>
+                        <td class="text-end">@row.ItemCount</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@row.Id" class="btn btn-sm btn-outline-primary">Modifier</a>
+                            <a asp-action="Delete" asp-route-id="@row.Id" class="btn btn-sm btn-outline-danger">Supprimer</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

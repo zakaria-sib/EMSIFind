@@ -1,0 +1,14 @@
+@* Sub-navigation shown at the top of every admin page. *@
+@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Active(string controller) => current == controller ? "active" : "";
+}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <h1 class="h3 mb-0">Administration</h1>
+    <ul class="nav nav-pills">
+        <li class="nav-item"><a class="nav-link @Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Tableau de bord</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Items")" asp-area="Admin" asp-controller="Items" asp-action="Index">Objets</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Categories")" asp-area="Admin" asp-controller="Categories" asp-action="Index">Catégories</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Locations")" asp-area="Admin" asp-controller="Locations" asp-action="Index">Lieux</a></li>
+    </ul>
+</div>

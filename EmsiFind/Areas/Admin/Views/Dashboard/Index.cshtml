@@ -1,0 +1,69 @@
+@model DashboardVm
+@{
+    ViewData["Title"] = "Tableau de bord - Administration";
+    var cards = new[]
+    {
+        (Label: "Objets au total", Value: Model.TotalItems, Css: "text-body", Status: (ItemStatus?)null),
+        (Label: "Ouverts", Value: Model.OpenItems, Css: "text-primary", Status: (ItemStatus?)ItemStatus.Open),
+        (Label: "Réclamation en cours", Value: Model.ClaimPendingItems, Css: "text-warning", Status: (ItemStatus?)ItemStatus.ClaimPending),
+        (Label: "Restitués", Value: Model.ReturnedItems, Css: "text-success", Status: (ItemStatus?)ItemStatus.Returned),
+        (Label: "Clôturés", Value: Model.ClosedItems, Css: "text-secondary", Status: (ItemStatus?)ItemStatus.Closed)
+    };
+}
+
+<partial name="_AdminNav" />
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
+    @foreach (var card in cards)
+    {
+        <div class="col">
+            <a asp-area="Admin" asp-controller="Items" asp-action="Index" asp-route-status="@card.Status"
+               class="card h-100 shadow-sm text-decoration-none text-center">
+                <div class="card-body">
+                    <div class="display-6 fw-bold @card.Css">@card.Value</div>
+                    <div class="small text-muted">@card.Label</div>
+                </div>
+            </a>
+        </div>
+    }
+    <div class="col">
+        <div class="card h-100 shadow-sm text-center">
+            <div class="card-body">
+                <div class="display-6 fw-bold text-info">@Model.StudentCount</div>
+                <div class="small text-muted">Étudiants inscrits</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Objets par catégorie</h2>
+                <partial name="_CountBars" model="(Model.ItemsPerCategory, Model)" />
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Top 5 des lieux</h2>
+                <partial name="_CountBars" model="(Model.TopLocations, Model)" />
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Derniers objets déclarés</h2>
+    <a asp-area="Admin" asp-controller="Items" asp-action="Index" class="text-decoration-none">Tous les objets &rarr;</a>
+</div>
+@if (Model.LatestItems.Count == 0)
+{
+    <div class="alert alert-light border text-center py-4">Aucun objet trouvé</div>
+}
+else
+{
+    <partial name="_ItemTable" model="Model.LatestItems" />
+}

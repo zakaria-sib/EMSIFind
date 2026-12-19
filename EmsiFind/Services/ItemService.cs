@@ -395,16 +395,17 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
         });
 
     /// <summary>
-    /// Up to 4 Open Found items with the same category AND location, found within 7 days
-    /// (before or after) of the lost date, newest first. Computed in SQL.
+    /// Up to 4 visible (Open or ClaimPending, same rule as Parcourir) Found items with the same
+    /// category AND location, found within 7 days (before or after) of the lost date, newest first.
+    /// ClaimPending is included: a pending claim may come from the wrong person, and the real
+    /// owner must still see the item. Computed in SQL.
     /// </summary>
     private Task<List<ItemCardVm>> GetSuggestedMatchesAsync(int categoryId, int locationId, DateOnly lostDate)
     {
         var from = lostDate.AddDays(-MatchWindowDays);
         var to = lostDate.AddDays(MatchWindowDays);
-        return ToCards(db.Items.AsNoTracking()
+        return ToCards(VisibleItems()
                 .Where(i => i.Type == ItemType.Found &&
-                            i.Status == ItemStatus.Open &&
                             i.CategoryId == categoryId &&
                             i.LocationId == locationId &&
                             i.DateOccurred >= from &&

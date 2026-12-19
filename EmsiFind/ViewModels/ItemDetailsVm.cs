@@ -35,7 +35,7 @@ public class ItemDetailsVm
     /// <summary>The current user already has a Pending claim on this item.</summary>
     public bool HasPendingClaim { get; set; }
 
-    /// <summary>Lost items: up to 4 Open Found items that may be this one.</summary>
+    /// <summary>Lost items: up to 4 visible (Open / ClaimPending) Found items that may be this one.</summary>
     public List<ItemCardVm> SuggestedMatches { get; set; } = [];
 
     public string ClaimButtonText => Type == ItemType.Found ? "C'est à moi" : "Je l'ai trouvé";

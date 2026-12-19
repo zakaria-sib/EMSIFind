@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EmsiFind.Models;
 
-public class Category
+public class Category : INamedEntity
 {
     public int Id { get; set; }
 

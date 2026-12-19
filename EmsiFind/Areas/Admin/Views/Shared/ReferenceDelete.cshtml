@@ -1,0 +1,29 @@
+@model ReferenceDeleteVm
+@{
+    ViewData["Title"] = "Supprimer - Administration";
+}
+
+<partial name="_AdminNav" />
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <h2 class="h4 mb-3">Supprimer : @Model.Name</h2>
+        @if (Model.CanDelete)
+        {
+            <div class="card border-danger shadow-sm">
+                <div class="card-body">
+                    <p>Voulez-vous vraiment supprimer « <strong>@Model.Name</strong> » ? Cette action est définitive.</p>
+                    <form method="post" asp-action="Delete" asp-route-id="@Model.Id" class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger">Supprimer</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+                    </form>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-warning">@Model.Text.InUse(Model.ItemCount)</div>
+            <a asp-action="Index" class="btn btn-outline-secondary">Retour à la liste</a>
+        }
+    </div>
+</div>
