@@ -84,6 +84,18 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .WithMany()
                 .HasForeignKey(c => c.ClaimantId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Database-level guarantee: one Pending claim per student per item. Filtered, so a
+            // student can claim again after a rejection. 'Pending' without N prefix: the same
+            // filter must also work on SQLite (tests).
+            claim.HasIndex(c => new { c.ItemId, c.ClaimantId })
+                .IsUnique()
+                .HasFilter("[Status] = 'Pending'")
+                .HasDatabaseName("UX_Claims_ItemId_ClaimantId_Pending");
+
+            // Kept explicitly: otherwise EF treats the index above as covering the ItemId foreign
+            // key and drops IX_Claims_ItemId, but the filtered index only holds Pending rows.
+            claim.HasIndex(c => c.ItemId);
         });
     }
 }

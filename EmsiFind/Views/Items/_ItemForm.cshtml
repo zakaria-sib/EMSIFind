@@ -78,11 +78,24 @@
             <input asp-for="VerificationQuestion" class="form-control" />
             <span asp-validation-for="VerificationQuestion" class="text-danger small"></span>
         </div>
-        <div>
-            <label asp-for="VerificationAnswer" class="form-label"></label>
-            <input asp-for="VerificationAnswer" class="form-control" autocomplete="off" />
-            <span asp-validation-for="VerificationAnswer" class="text-danger small"></span>
-        </div>
+        @if (Model.CanSeeAnswer)
+        {
+            <div>
+                <label asp-for="VerificationAnswer" class="form-label"></label>
+                <input asp-for="VerificationAnswer" class="form-control" autocomplete="off" />
+                @if (Model.IsEdit)
+                {
+                    <div class="form-text">Laissez vide pour garder la réponse actuelle.</div>
+                }
+                <span asp-validation-for="VerificationAnswer" class="text-danger small"></span>
+            </div>
+        }
+        else
+        {
+            <p class="small text-muted mb-0">
+                La réponse attendue n'est visible que par l'auteur de l'annonce. Elle est conservée telle quelle.
+            </p>
+        }
     </fieldset>
 }
 

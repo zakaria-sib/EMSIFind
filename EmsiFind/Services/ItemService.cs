@@ -82,7 +82,9 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
             LocationId = item.LocationId,
             DateOccurred = item.DateOccurred,
             VerificationQuestion = item.VerificationQuestion,
-            VerificationAnswer = item.VerificationAnswer,
+            // The expected answer is shown to the poster only, never to an admin editing the item.
+            VerificationAnswer = item.UserId == userId ? item.VerificationAnswer : null,
+            CanSeeAnswer = item.UserId == userId,
             ExistingImagePath = item.ImagePath
         });
     }
@@ -105,6 +107,14 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
         if (form.Type is not null && form.Type != item.Type)
         {
             return ServiceResult.Fail("Le type (perdu / trouvé) ne peut pas être modifié après la publication.");
+        }
+
+        // Expected answer: only the poster can change it (an admin never sees it), and on Edit an
+        // empty field keeps the current answer.
+        if (item.Type == ItemType.Found &&
+            (item.UserId != userId || string.IsNullOrWhiteSpace(form.VerificationAnswer)))
+        {
+            form.VerificationAnswer = item.VerificationAnswer;
         }
 
         // Rules are checked against the stored type, never the posted one.

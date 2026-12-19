@@ -121,6 +121,7 @@ public class ItemsController(
         }
         form.ExistingImagePath = current.Value!.ExistingImagePath;
         form.Type = current.Value.Type;
+        form.CanSeeAnswer = current.Value.CanSeeAnswer;
         await FillListsAsync(form);
         return View(form);
     }

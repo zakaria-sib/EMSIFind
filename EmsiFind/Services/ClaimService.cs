@@ -131,7 +131,24 @@ public class ClaimService(ApplicationDbContext db) : IClaimService
             CreatedAt = DateTime.UtcNow
         };
         db.Claims.Add(claim);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Safety net behind the row lock: the unique filtered index
+            // UX_Claims_ItemId_ClaimantId_Pending refused a second Pending claim.
+            // Any other database error is not hidden.
+            db.ChangeTracker.Clear();
+            var duplicate = await db.Claims.AnyAsync(c =>
+                c.ItemId == itemId && c.ClaimantId == userId && c.Status == ClaimStatus.Pending);
+            if (duplicate)
+            {
+                return ServiceResult<int>.Fail(AlreadyPendingMessage); // rollback on dispose
+            }
+            throw;
+        }
 
         // First claim on an Open item -> ClaimPending. Conditional UPDATEs (not a tracked
         // entity) so that a concurrent Accept/Close is never overwritten: if the item was

@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="EmsiFind.Tests/EmsiFind.Tests.csproj" />
   <Project Path="EmsiFind/EmsiFind.csproj" />
 </Solution>

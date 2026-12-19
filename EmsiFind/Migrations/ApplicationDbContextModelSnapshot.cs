@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218072210_InitialCreate";
+    public override string LastMigrationId => "20261219193124_AddPendingClaimUniqueIndex";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -159,6 +159,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ClaimantId");
 
                 b.HasIndex("ItemId");
+
+                b.HasIndex("ItemId", "ClaimantId")
+                    .IsUnique()
+                    .HasDatabaseName("UX_Claims_ItemId_ClaimantId_Pending")
+                    .HasFilter("[Status] = 'Pending'");
 
                 b.ToTable("Claims");
             });

@@ -65,6 +65,10 @@ public class ItemFormVm : IValidatableObject
     [BindNever]
     public IEnumerable<SelectListItem> Locations { get; set; } = [];
 
+    /// <summary>False when an admin edits someone else's item: the answer is not sent to the page.</summary>
+    [BindNever]
+    public bool CanSeeAnswer { get; set; } = true;
+
     public bool IsEdit => Id != 0;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -84,7 +88,8 @@ public class ItemFormVm : IValidatableObject
                     "La question de vérification est obligatoire pour un objet trouvé.",
                     [nameof(VerificationQuestion)]);
             }
-            if (string.IsNullOrWhiteSpace(VerificationAnswer))
+            // On Edit an empty answer keeps the current one (checked again in ItemService).
+            if (!IsEdit && string.IsNullOrWhiteSpace(VerificationAnswer))
             {
                 yield return new ValidationResult(
                     "La réponse attendue est obligatoire pour un objet trouvé.",
