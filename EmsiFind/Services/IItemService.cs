@@ -39,4 +39,11 @@ public interface IItemService
 
     /// <summary>Home page: the latest visible items and the counters.</summary>
     Task<HomeVm> GetHomeAsync(int latestCount);
+
+    /// <summary>
+    /// Auto-close rule: Open items (not ClaimPending) created more than 30 days ago become
+    /// Closed. Called when the item lists load (Parcourir, home page, Mes objets).
+    /// Returns the number of items closed.
+    /// </summary>
+    Task<int> AutoCloseExpiredAsync();
 }

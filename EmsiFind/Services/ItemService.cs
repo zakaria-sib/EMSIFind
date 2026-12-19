@@ -1,4 +1,4 @@
-using EmsiFind.Data;
+﻿using EmsiFind.Data;
 using EmsiFind.Infrastructure;
 using EmsiFind.Models;
 using EmsiFind.ViewModels;
@@ -190,6 +190,8 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
 
     public async Task<List<MyItemVm>> GetMineAsync(string userId)
     {
+        await AutoCloseExpiredAsync();
+
         // The poster's own page: the expected answer may be shown here.
         var items = await db.Items.AsNoTracking()
             .Where(i => i.UserId == userId)
@@ -241,6 +243,7 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
     public async Task<ItemListVm> SearchAsync(ItemFilterVm filter)
     {
         filter.Normalize();
+        await AutoCloseExpiredAsync();
 
         // Everything below builds ONE SQL query (IQueryable); nothing is filtered in memory.
         var query = VisibleItems();
@@ -355,6 +358,8 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
 
     public async Task<HomeVm> GetHomeAsync(int latestCount)
     {
+        await AutoCloseExpiredAsync();
+
         var latest = await ToCards(VisibleItems()
                 .OrderByDescending(i => i.CreatedAt)
                 .ThenByDescending(i => i.Id)
@@ -369,7 +374,21 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
         };
     }
 
+    public async Task<int> AutoCloseExpiredAsync()
+    {
+        // One UPDATE in SQL. Only Open items: a ClaimPending item waits for its poster's decision.
+        // The condition is re-checked by SQL Server on each row, so an item that just became
+        // ClaimPending (claim created at the same moment) is not closed.
+        var limit = DateTime.UtcNow.AddDays(-AutoCloseAfterDays);
+        return await db.Items
+            .Where(i => i.Status == ItemStatus.Open && i.CreatedAt < limit)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.Status, ItemStatus.Closed));
+    }
+
     // ----- helpers -----
+
+    /// <summary>Open items older than this (counted from CreatedAt) are closed automatically.</summary>
+    public const int AutoCloseAfterDays = 30;
 
     /// <summary>SQL Server collation used for the text search (case- and accent-insensitive).</summary>
     private const string AccentInsensitiveCollation = "Latin1_General_CI_AI";

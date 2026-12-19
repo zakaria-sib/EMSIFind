@@ -103,6 +103,10 @@ else
     app.UseHsts();
 }
 
+// French page for empty error responses (404, 400...), status code kept. Development too,
+// so the 404 page can be checked locally.
+app.UseStatusCodePagesWithReExecute("/Home/Status/{0}");
+
 app.UseHttpsRedirection();
 
 // MapStaticAssets (below) only serves files that exist at build time. Photos uploaded at

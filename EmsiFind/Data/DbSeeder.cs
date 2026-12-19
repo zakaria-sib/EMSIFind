@@ -50,6 +50,12 @@ public static class DbSeeder
             logger);
         await SeedCategoriesAsync(db);
         await SeedLocationsAsync(db);
+
+        // Demo accounts, items and claims: Development only, created once.
+        if (provider.GetRequiredService<IHostEnvironment>().IsDevelopment())
+        {
+            await DemoDataSeeder.SeedAsync(provider, logger);
+        }
     }
 
     private static async Task SeedRolesAsync(RoleManager<IdentityRole> roleManager)
