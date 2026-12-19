@@ -9,7 +9,7 @@
         <div class="card shadow-sm">
             <div class="card-body p-4">
                 <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data"
-                      data-item-form novalidate>
+                      data-item-form data-once novalidate>
                     <partial name="_ItemForm" model="Model" />
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary">Enregistrer</button>

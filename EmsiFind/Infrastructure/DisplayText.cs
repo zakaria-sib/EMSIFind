@@ -53,6 +53,13 @@ public static class DisplayText
         _ => "text-bg-secondary"
     };
 
+    /// <summary>"Yassine El Amrani" -> "Yassine" (the only part of a poster's name shown publicly).</summary>
+    public static string FirstName(string fullName)
+    {
+        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length > 0 ? parts[0] : fullName;
+    }
+
     /// <summary>App-relative path of an item photo, or the placeholder (use with Url.Content).</summary>
     public static string ImageUrl(string? imagePath) =>
         string.IsNullOrEmpty(imagePath) ? "~/img/placeholder.svg" : "~/" + imagePath;

@@ -51,6 +51,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<IImageStorageService, ImageStorageService>();
 builder.Services.AddScoped<ILookupService, LookupService>();
 builder.Services.AddScoped<IItemService, ItemService>();
+builder.Services.AddScoped<IClaimService, ClaimService>();
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages(options =>

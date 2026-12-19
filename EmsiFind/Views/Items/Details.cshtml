@@ -47,6 +47,14 @@ else if (Model.Status == ItemStatus.Closed)
                     </dd>
                 </dl>
 
+                @if (Model.HasPendingClaim)
+                {
+                    <div class="alert alert-warning small">
+                        Vous avez déjà une réclamation en attente pour cet objet.
+                        <a asp-controller="Claims" asp-action="Mine">Voir mes réclamations</a>
+                    </div>
+                }
+
                 <div class="d-flex flex-wrap gap-2">
                     @if (Model.CanClaim)
                     {
@@ -66,3 +74,28 @@ else if (Model.Status == ItemStatus.Closed)
         </div>
     </div>
 </div>
+
+@if (Model.Type == ItemType.Lost && (Model.Status is ItemStatus.Open or ItemStatus.ClaimPending))
+{
+    <section class="mt-5">
+        <h2 class="h5">Objets trouvés qui pourraient correspondre</h2>
+        <p class="small text-muted">
+            Même catégorie et même lieu, trouvés à 7 jours près.
+        </p>
+        @if (Model.SuggestedMatches.Count == 0)
+        {
+            <div class="alert alert-light border small">Aucun objet trouvé correspondant pour le moment.</div>
+        }
+        else
+        {
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+                @foreach (var match in Model.SuggestedMatches)
+                {
+                    <div class="col">
+                        <partial name="_ItemCard" model="match" />
+                    </div>
+                }
+            </div>
+        }
+    </section>
+}

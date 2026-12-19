@@ -151,7 +151,7 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
     {
         await using var transaction = await db.Database.BeginTransactionAsync();
 
-        var item = await db.Items.FirstOrDefaultAsync(i => i.Id == id);
+        var item = await db.Items.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id);
         if (item is null)
         {
             return ServiceResult.NotFound();
@@ -162,15 +162,22 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
         }
         if (item.Status == ItemStatus.Returned)
         {
-            return ServiceResult.Fail("Cet objet a déjà été restitué : il ne peut pas être clôturé.");
+            return ServiceResult.Fail(ReturnedCannotCloseMessage);
         }
         if (item.Status == ItemStatus.Closed)
         {
             return ServiceResult.Fail("Cet objet est déjà clôturé.");
         }
 
-        item.Status = ItemStatus.Closed;
-        await db.SaveChangesAsync();
+        // Conditional UPDATE: re-checks the status at write time, so a claim accepted in the
+        // meantime (item Returned) is never overwritten by "Closed".
+        var updated = await db.Items
+            .Where(i => i.Id == id && (i.Status == ItemStatus.Open || i.Status == ItemStatus.ClaimPending))
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.Status, ItemStatus.Closed));
+        if (updated == 0)
+        {
+            return ServiceResult.Fail(ReturnedCannotCloseMessage);
+        }
 
         // Every pending claim on a closed item is rejected, in the same transaction.
         await db.Claims
@@ -181,10 +188,13 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
         return ServiceResult.Ok();
     }
 
-    public Task<List<MyItemVm>> GetMineAsync(string userId) =>
-        db.Items.AsNoTracking()
+    public async Task<List<MyItemVm>> GetMineAsync(string userId)
+    {
+        // The poster's own page: the expected answer may be shown here.
+        var items = await db.Items.AsNoTracking()
             .Where(i => i.UserId == userId)
             .OrderByDescending(i => i.CreatedAt)
+            .ThenByDescending(i => i.Id)
             .Select(i => new MyItemVm
             {
                 Id = i.Id,
@@ -195,9 +205,38 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
                 LocationName = i.Location.Name,
                 DateOccurred = i.DateOccurred,
                 ImagePath = i.ImagePath,
-                CreatedAtUtc = i.CreatedAt
+                CreatedAtUtc = i.CreatedAt,
+                VerificationQuestion = i.VerificationQuestion,
+                VerificationAnswer = i.VerificationAnswer,
+                Claims = i.Claims
+                    .OrderBy(c => c.Status == ClaimStatus.Pending ? 0 : 1)
+                    .ThenBy(c => c.CreatedAt)
+                    .Select(c => new ItemClaimVm
+                    {
+                        Id = c.Id,
+                        Status = c.Status,
+                        ClaimantFullName = c.Claimant.FullName,
+                        // Email only once accepted, so both sides can meet.
+                        ClaimantEmail = c.Status == ClaimStatus.Accepted ? c.Claimant.Email : null,
+                        Message = c.Message,
+                        Answer = c.Answer,
+                        CreatedAtUtc = c.CreatedAt
+                    })
+                    .ToList()
             })
+            .AsSplitQuery()
             .ToListAsync();
+
+        // Match indicator (computed in C#: accent removal is not a SQL feature).
+        foreach (var item in items.Where(i => i.Type == ItemType.Found))
+        {
+            foreach (var claim in item.Claims)
+            {
+                claim.AnswerMatches = AnswerMatcher.Matches(item.VerificationAnswer, claim.Answer);
+            }
+        }
+        return items;
+    }
 
     public async Task<ItemListVm> SearchAsync(ItemFilterVm filter)
     {
@@ -274,7 +313,10 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
                 i.ImagePath,
                 i.CreatedAt,
                 i.UserId,
-                PosterFullName = i.User.FullName
+                i.CategoryId,
+                i.LocationId,
+                PosterFullName = i.User.FullName,
+                HasPendingClaim = i.Claims.Any(c => c.ClaimantId == userId && c.Status == ClaimStatus.Pending)
                 // VerificationQuestion / VerificationAnswer are deliberately not read.
             })
             .FirstOrDefaultAsync();
@@ -286,6 +328,9 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
 
         var isOwner = item.UserId == userId;
         var isActive = item.Status is ItemStatus.Open or ItemStatus.ClaimPending;
+        List<ItemCardVm> suggestions = item.Type == ItemType.Lost && isActive
+            ? await GetSuggestedMatchesAsync(item.CategoryId, item.LocationId, item.DateOccurred)
+            : [];
 
         return ServiceResult<ItemDetailsVm>.Ok(new ItemDetailsVm
         {
@@ -299,10 +344,12 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
             DateOccurred = item.DateOccurred,
             ImagePath = item.ImagePath,
             CreatedAtUtc = item.CreatedAt,
-            PosterFirstName = FirstName(item.PosterFullName),
+            PosterFirstName = DisplayText.FirstName(item.PosterFullName),
             IsOwner = isOwner,
             CanManage = isActive && (isOwner || isAdmin),
-            CanClaim = isActive && !isOwner
+            HasPendingClaim = item.HasPendingClaim,
+            CanClaim = isActive && !isOwner && !item.HasPendingClaim,
+            SuggestedMatches = suggestions
         });
     }
 
@@ -347,14 +394,33 @@ public class ItemService(ApplicationDbContext db, IImageStorageService images) :
             CreatedAtUtc = i.CreatedAt
         });
 
-    /// <summary>"Yassine El Amrani" -> "Yassine".</summary>
-    private static string FirstName(string fullName)
+    /// <summary>
+    /// Up to 4 Open Found items with the same category AND location, found within 7 days
+    /// (before or after) of the lost date, newest first. Computed in SQL.
+    /// </summary>
+    private Task<List<ItemCardVm>> GetSuggestedMatchesAsync(int categoryId, int locationId, DateOnly lostDate)
     {
-        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length > 0 ? parts[0] : fullName;
+        var from = lostDate.AddDays(-MatchWindowDays);
+        var to = lostDate.AddDays(MatchWindowDays);
+        return ToCards(db.Items.AsNoTracking()
+                .Where(i => i.Type == ItemType.Found &&
+                            i.Status == ItemStatus.Open &&
+                            i.CategoryId == categoryId &&
+                            i.LocationId == locationId &&
+                            i.DateOccurred >= from &&
+                            i.DateOccurred <= to)
+                .OrderByDescending(i => i.CreatedAt)
+                .ThenByDescending(i => i.Id)
+                .Take(MaxSuggestedMatches))
+            .ToListAsync();
     }
 
     private const string FinishedMessage = "Un objet restitué ou clôturé ne peut plus être modifié.";
+    private const string ReturnedCannotCloseMessage = "Cet objet a déjà été restitué : il ne peut pas être clôturé.";
+
+    /// <summary>Suggested matches: Found items within this many days of the lost date.</summary>
+    private const int MatchWindowDays = 7;
+    private const int MaxSuggestedMatches = 4;
 
     private static bool CanManage(Item item, string userId, bool isAdmin) => isAdmin || item.UserId == userId;
 

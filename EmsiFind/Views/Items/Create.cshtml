@@ -8,7 +8,7 @@
         <h1 class="h3 mb-3">Déclarer un objet perdu ou trouvé</h1>
         <div class="card shadow-sm">
             <div class="card-body p-4">
-                <form asp-action="Create" method="post" enctype="multipart/form-data" data-item-form novalidate>
+                <form asp-action="Create" method="post" enctype="multipart/form-data" data-item-form data-once novalidate>
                     <partial name="_ItemForm" model="Model" />
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary">Publier</button>

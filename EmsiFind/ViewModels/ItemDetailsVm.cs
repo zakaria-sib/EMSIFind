@@ -29,8 +29,14 @@ public class ItemDetailsVm
     /// <summary>Poster or Admin, and the item is still Open / ClaimPending.</summary>
     public bool CanManage { get; set; }
 
-    /// <summary>Not the poster, and the item is still Open / ClaimPending.</summary>
+    /// <summary>Not the poster, item still Open / ClaimPending, and no pending claim of this user yet.</summary>
     public bool CanClaim { get; set; }
+
+    /// <summary>The current user already has a Pending claim on this item.</summary>
+    public bool HasPendingClaim { get; set; }
+
+    /// <summary>Lost items: up to 4 Open Found items that may be this one.</summary>
+    public List<ItemCardVm> SuggestedMatches { get; set; } = [];
 
     public string ClaimButtonText => Type == ItemType.Found ? "C'est à moi" : "Je l'ai trouvé";
 }

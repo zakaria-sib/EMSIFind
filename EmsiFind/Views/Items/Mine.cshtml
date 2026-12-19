@@ -3,7 +3,6 @@
     ViewData["Title"] = "Mes objets";
 }
 
-@* The claims on each item are added in Phase 4. *@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h3 mb-0">Mes objets</h1>
     <a asp-action="Create" class="btn btn-primary">Déclarer un objet</a>
@@ -16,12 +15,12 @@
         <p class="mb-0 text-muted">Vous n'avez encore déclaré aucun objet.</p>
     </div>
 }
-else
+
+@foreach (var item in Model)
 {
-    <div class="list-group shadow-sm">
-        @foreach (var item in Model)
-        {
-            <div class="list-group-item d-flex flex-wrap align-items-center gap-3 py-3">
+    <div class="card shadow-sm mb-3" id="item-@item.Id">
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center gap-3">
                 <img src="@Url.Content(DisplayText.ImageUrl(item.ImagePath))" alt="" class="rounded item-thumb" />
                 <div class="flex-grow-1">
                     <a asp-action="Details" asp-route-id="@item.Id" class="fw-semibold text-decoration-none">@item.Title</a>
@@ -31,6 +30,10 @@ else
                     <div class="small text-muted">Publié le @AppDate.FormatDateTime(item.CreatedAtUtc)</div>
                     <span class="badge @item.Type.BadgeClass()">@item.Type.Label()</span>
                     <span class="badge @item.Status.BadgeClass()">@item.Status.Label()</span>
+                    @if (item.PendingClaimCount > 0)
+                    {
+                        <span class="badge text-bg-warning">@item.PendingClaimCount réclamation@(item.PendingClaimCount > 1 ? "s" : "") à traiter</span>
+                    }
                 </div>
                 @if (item.CanEdit)
                 {
@@ -44,6 +47,71 @@ else
                     </div>
                 }
             </div>
-        }
+
+            @if (item.Type == ItemType.Found && item.VerificationQuestion is not null)
+            {
+                @* Poster's own page: the expected answer may be shown here. *@
+                <div class="small mt-3 p-2 bg-light rounded border">
+                    <span class="text-muted">Question :</span> @item.VerificationQuestion
+                    <span class="text-muted ms-2">Réponse attendue :</span> <strong>@item.VerificationAnswer</strong>
+                </div>
+            }
+
+            @if (item.Claims.Count > 0)
+            {
+                <h2 class="h6 mt-3 mb-2">Réclamations (@item.Claims.Count)</h2>
+                <div class="list-group">
+                    @foreach (var claim in item.Claims)
+                    {
+                        <div class="list-group-item">
+                            <div class="d-flex flex-wrap justify-content-between gap-2">
+                                <div>
+                                    <strong>@claim.ClaimantFullName</strong>
+                                    <span class="small text-muted">· le @AppDate.FormatDateTime(claim.CreatedAtUtc)</span>
+                                </div>
+                                <span class="badge @claim.Status.BadgeClass() align-self-start">@claim.Status.Label()</span>
+                            </div>
+                            <div class="small item-description my-1">@claim.Message</div>
+
+                            @if (item.Type == ItemType.Found)
+                            {
+                                <div class="small">
+                                    <span class="text-muted">Réponse donnée :</span> @(claim.Answer ?? "—")
+                                    @if (claim.AnswerMatches == true)
+                                    {
+                                        <span class="badge text-bg-success ms-1">Correspond à la réponse attendue</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-light border text-danger ms-1">Ne correspond pas</span>
+                                    }
+                                </div>
+                            }
+
+                            @if (claim.Status == ClaimStatus.Accepted && claim.ClaimantEmail is not null)
+                            {
+                                <div class="small mt-1">
+                                    Contact : <a href="mailto:@claim.ClaimantEmail">@claim.ClaimantEmail</a>
+                                </div>
+                            }
+
+                            @if (claim.Status == ClaimStatus.Pending)
+                            {
+                                <div class="d-flex gap-2 mt-2">
+                                    <form asp-controller="Claims" asp-action="Accept" asp-route-id="@claim.Id" method="post"
+                                          onsubmit="return confirm('Accepter cette réclamation ? L\'objet sera marqué comme restitué et les autres réclamations en attente seront refusées.');">
+                                        <button type="submit" class="btn btn-sm btn-success">Accepter</button>
+                                    </form>
+                                    <form asp-controller="Claims" asp-action="Reject" asp-route-id="@claim.Id" method="post"
+                                          onsubmit="return confirm('Refuser cette réclamation ?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Refuser</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
     </div>
 }
